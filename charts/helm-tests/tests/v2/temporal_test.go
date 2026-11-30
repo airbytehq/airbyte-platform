@@ -158,3 +158,43 @@ func TestTemporalAutoSetup(t *testing.T) {
 		assert.Equal(tt, "temporal-schema-setup", initContainers[1].Name)
 	})
 }
+
+func TestTemporalBroadcastAddress(t *testing.T) {
+	t.Run("defaults to the pod IP so each replica announces its own address", func(tt *testing.T) {
+		opts := helmtests.BaseHelmOptions()
+		opts.SetValues["temporal.replicaCount"] = "2"
+		chartYaml, err := helmtests.RenderHelmChart(tt, opts, chartPath, "airbyte", nil)
+		assert.NoError(tt, err)
+
+		deploy := helmtests.GetDeployment(chartYaml.String(), "airbyte-temporal")
+		assert.NotNil(tt, deploy)
+		env := deploy.Spec.Template.Spec.Containers[0].Env
+		var broadcast []corev1.EnvVar
+		for _, e := range env {
+			if e.Name == "TEMPORAL_BROADCAST_ADDRESS" {
+				broadcast = append(broadcast, e)
+			}
+		}
+		assert.Len(tt, broadcast, 1)
+		assert.NotNil(tt, broadcast[0].ValueFrom)
+		assert.NotNil(tt, broadcast[0].ValueFrom.FieldRef)
+		assert.Equal(tt, "status.podIP", broadcast[0].ValueFrom.FieldRef.FieldPath)
+
+		configMap := helmtests.GetConfigMap(chartYaml.String(), "airbyte-airbyte-env")
+		assert.NotNil(tt, configMap)
+		assert.NotContains(tt, configMap.Data, "TEMPORAL_BROADCAST_ADDRESS")
+	})
+
+	t.Run("uses temporal.temporalBroadcastAddress when set", func(tt *testing.T) {
+		opts := helmtests.BaseHelmOptions()
+		opts.SetValues["temporal.temporalBroadcastAddress"] = "10.0.0.5"
+		chartYaml, err := helmtests.RenderHelmChart(tt, opts, chartPath, "airbyte", nil)
+		assert.NoError(tt, err)
+
+		deploy := helmtests.GetDeployment(chartYaml.String(), "airbyte-temporal")
+		assert.NotNil(tt, deploy)
+		env := helmtests.EnvVarMap(deploy.Spec.Template.Spec.Containers[0].Env)
+		assert.Equal(tt, "10.0.0.5", env["TEMPORAL_BROADCAST_ADDRESS"].Value)
+		assert.Nil(tt, env["TEMPORAL_BROADCAST_ADDRESS"].ValueFrom)
+	})
+}
