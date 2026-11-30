@@ -115,6 +115,15 @@ spec:
         env:
           {{- include "airbyte.temporal.envs" . | nindent 10 }}
           {{- include "airbyte.temporal.database.envs" . | nindent 10 }}
+          # The broadcast address must be unique per pod, so it can't come from the shared ConfigMap.
+          - name: TEMPORAL_BROADCAST_ADDRESS
+          {{- if .Values.temporal.temporalBroadcastAddress }}
+            value: {{ .Values.temporal.temporalBroadcastAddress | quote }}
+          {{- else }}
+            valueFrom:
+              fieldRef:
+                fieldPath: status.podIP
+          {{- end }}
 
         {{- if .Values.temporal.extraEnv }}
         {{ .Values.temporal.extraEnv | toYaml | nindent 10 }}

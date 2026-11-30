@@ -100,24 +100,6 @@ Renders the temporal.bindOnIp environment variable
 {{- end }}
 
 {{/*
-Renders the temporal.temporalBroadcastAddress value
-*/}}
-{{- define "airbyte.temporal.temporalBroadcastAddress" }}
-    {{- .Values.temporal.temporalBroadcastAddress | default "0.0.0.0" }}
-{{- end }}
-
-{{/*
-Renders the temporal.temporalBroadcastAddress environment variable
-*/}}
-{{- define "airbyte.temporal.temporalBroadcastAddress.env" }}
-- name: TEMPORAL_BROADCAST_ADDRESS
-  valueFrom:
-    configMapKeyRef:
-      name: {{ .Release.Name }}-airbyte-env
-      key: TEMPORAL_BROADCAST_ADDRESS
-{{- end }}
-
-{{/*
 Renders the set of all temporal environment variables
 */}}
 {{- define "airbyte.temporal.envs" }}
@@ -126,7 +108,6 @@ Renders the set of all temporal environment variables
 {{- include "airbyte.temporal.configFilePath.env" . }}
 {{- include "airbyte.temporal.prometheus.endpoint.env" . }}
 {{- include "airbyte.temporal.bindOnIp.env" . }}
-{{- include "airbyte.temporal.temporalBroadcastAddress.env" . }}
 {{- end }}
 
 {{/*
@@ -138,7 +119,6 @@ TEMPORAL_HOST: {{ include "airbyte.temporal.host" . | quote }}
 DYNAMIC_CONFIG_FILE_PATH: {{ include "airbyte.temporal.configFilePath" . | quote }}
 PROMETHEUS_ENDPOINT: {{ include "airbyte.temporal.prometheus.endpoint" . | quote }}
 BIND_ON_IP: {{ include "airbyte.temporal.bindOnIp" . | quote }}
-TEMPORAL_BROADCAST_ADDRESS: {{ include "airbyte.temporal.temporalBroadcastAddress" . | quote }}
 {{- end }}
 
 {{/*
