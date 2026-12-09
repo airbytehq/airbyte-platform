@@ -617,7 +617,6 @@ export const FREE_EMAIL_SERVICE_PROVIDERS = [
   "eastcoast.co.za",
   "eastmail.com",
   "easy.to",
-  "easypost.com",
   "eatmydirt.com",
   "ecardmail.com",
   "ecbsolutions.net",
