@@ -35,8 +35,7 @@ spec:
         {{ include "airbyte.minioSelectorLabels" . | nindent 8 }}
     spec:
       # Refer to the PVC created earlier
-      securityContext:
-        fsGroup: 1000
+      securityContext: {{- toYaml .Values.minio.podSecurityContext | nindent 8 }}
       containers:
         - name: airbyte-minio
           image: {{ include "imageUrl" (list .Values.minio.image $) }}
@@ -55,18 +54,9 @@ spec:
               memory: {{ .Values.minio.resources.limits.memory }}
               cpu: {{ .Values.minio.resources.limits.cpu }}
           # Mount the volume into the pod
-          securityContext:
-            allowPrivilegeEscalation: false 
-            runAsNonRoot: true
-            # uid=1000(airbyte)
-            runAsUser: 1000
-            # gid=1000(airbyte)
-            runAsGroup: 1000
-            readOnlyRootFilesystem: false
-            capabilities:
-              drop: ["ALL"]
-            seccompProfile:
-              type: RuntimeDefault
+          {{- if .Values.minio.containerSecurityContext }}
+          securityContext: {{- toYaml .Values.minio.containerSecurityContext | nindent 12 }}
+          {{- end }}
 
           volumeMounts:
             - name: airbyte-minio-pv-claim # must match the volume name, above
@@ -127,8 +117,7 @@ spec:
     {{- end }}
   {{- end }}
   restartPolicy: OnFailure
-  securityContext:
-    fsGroup: 1000
+  securityContext: {{- toYaml .Values.minio.podSecurityContext | nindent 4 }}
   containers:
     - name: minio-mc
       image: {{ include "imageUrl" (list .Values.minio.image $) }}
@@ -138,18 +127,9 @@ spec:
           /bin/mc policy set public myminio/state-storage;
           /bin/mc mb --ignore-existing myminio/airbyte-dev-logs;
           /bin/mc policy set public myminio/airbyte-dev-logs;"]
-      securityContext:
-        allowPrivilegeEscalation: false 
-        runAsNonRoot: true
-        # uid=1000(airbyte)
-        runAsUser: 1000
-        # gid=1000(airbyte)
-        runAsGroup: 1000
-        readOnlyRootFilesystem: false
-        capabilities:
-          drop: ["ALL"]
-        seccompProfile:
-          type: RuntimeDefault
+      {{- if .Values.minio.containerSecurityContext }}
+      securityContext: {{- toYaml .Values.minio.containerSecurityContext | nindent 8 }}
+      {{- end }}
       env:
         {{- include "airbyte.minio.envs" . | nindent 8 }}
         {{- include "airbyte.storage.minio.endpoint.env" . | nindent 8 }}

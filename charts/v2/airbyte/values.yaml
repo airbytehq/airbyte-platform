@@ -2166,6 +2166,25 @@ minio:
   # https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/#affinity-and-anti-affinity
   affinity: {}
 
+  # -- Security context for the MinIO pod. Applies to the StatefulSet and the
+  # bucket-creation pod, which both run the MinIO image.
+  podSecurityContext:
+    fsGroup: 1000
+
+  # -- Security context for the MinIO container
+  containerSecurityContext:
+    allowPrivilegeEscalation: false
+    runAsNonRoot: true
+    # uid=1000(airbyte)
+    runAsUser: 1000
+    # gid=1000(airbyte)
+    runAsGroup: 1000
+    readOnlyRootFilesystem: false
+    capabilities:
+      drop: ["ALL"]
+    seccompProfile:
+      type: RuntimeDefault
+
   resources:
      requests:
        memory: 1Gi
